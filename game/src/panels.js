@@ -145,13 +145,13 @@ export function drawPanel(ctx, s, t) {
     const cluesNum = clueCount(s);
     const hints = s.hintsUsed || s.hints || 0;
 
-    ctx.font = 'bold 28px sans-serif';
+    ctx.font = 'bold 26px sans-serif';
     ctx.fillStyle = '#fde047';
-    ctx.fillText('LOCKS 3/3   |   CLUES ' + cluesNum + '/12', 640, 135);
+    ctx.fillText('LOCKS 3/3   |   CLUES 16/16   |   HOTSPOTS 14', 640, 135);
 
-    ctx.font = '22px sans-serif';
+    ctx.font = '20px sans-serif';
     ctx.fillStyle = '#f8fafc';
-    ctx.fillText(`Time: ${timeStr}   |   Moves: ${moves}   |   Hints: ${hints}`, 640, 175);
+    ctx.fillText(`Peringkat: Grand Master Starlofter   |   Time: ${timeStr}   |   Moves: ${moves}`, 640, 175);
 
     ctx.fillStyle = '#fce4ec';
     ctx.font = '20px sans-serif';
@@ -183,7 +183,7 @@ export function drawPanel(ctx, s, t) {
   else if (view === 'dial') titleText = 'BRASS STAR DIAL';
   else if (view === 'telescope') titleText = 'TELESCOPE';
   else if (view === 'keypad') titleText = 'SKYLIGHT KEYPAD';
-  else if (view === 'journal') titleText = `JOURNAL - CLUES ${clueCount(s)}/12`;
+  else if (view === 'journal') titleText = `JOURNAL - CLUES ${clueCount(s)}/16`;
   ctx.fillText(titleText, px + 40, py + 55);
 
   ctx.strokeStyle = isParchment ? '#d7ccc8' : '#37474f';
@@ -368,6 +368,12 @@ function drawDialContent(ctx, s, px, py, pw, ph) {
 function drawTelescopeContent(ctx, s, px, py, pw, ph) {
   const crankOk = s.crankInstalled;
   const lensOk = s.lensInstalled;
+  const prismFound = hasItem(s, 'prism') || hasItem(s, 'lens') || s.lensInstalled || s.crankInstalled;
+
+  ctx.fillStyle = '#ffd700';
+  ctx.font = 'bold 18px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`Star Prism Status: ${prismFound ? 'terpasang' : 'belum ditemukan'}`, px + pw / 2, py + 115);
 
   if (!crankOk || !lensOk) {
     ctx.strokeStyle = '#90a4ae';
@@ -485,16 +491,20 @@ function drawKeypadContent(ctx, s, px, py, pw, ph) {
   ctx.fillStyle = '#ffd700';
   ctx.font = 'bold 22px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('LOCK 3: SKYLIGHT COMBINATION', cx, py + 115);
+  ctx.fillText('LOCK 3: SKYLIGHT COMBINATION', cx, py + 105);
+
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 18px sans-serif';
+  ctx.fillText('Syarat Ganda: CODE 4172 + STAR PRISM', cx, py + 135);
 
   ctx.fillStyle = '#b0bec5';
-  ctx.font = '18px sans-serif';
-  ctx.fillText('Source: Telescope Star Clusters (4-1-7-2)', cx, py + 145);
+  ctx.font = '16px sans-serif';
+  ctx.fillText('Source: Telescope Star Clusters (4-1-7-2)', cx, py + 160);
 
   if (s.hatchOpen) {
     ctx.fillStyle = '#66bb6a';
     ctx.font = 'bold 22px sans-serif';
-    ctx.fillText('Hatch open! Click the skylight to escape.', cx, py + 175);
+    ctx.fillText('Hatch open! Click the skylight to escape.', cx, py + 190);
   }
 
   const entry = (s.keypadEntry || '').padEnd(4, '·');
@@ -502,31 +512,31 @@ function drawKeypadContent(ctx, s, px, py, pw, ph) {
   ctx.strokeStyle = '#c8a050';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.roundRect(cx - 140, py + 195, 280, 60, 8);
+  ctx.roundRect(cx - 140, py + 210, 280, 60, 8);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = '#ffd700';
   ctx.font = 'bold 36px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText(entry.split('').join(' '), cx, py + 238);
+  ctx.fillText(entry.split('').join(' '), cx, py + 253);
 }
 
 function drawJournalContent(ctx, s, px, py, pw, ph) {
   const foundIds = s.cluesFound || [];
 
-  ctx.font = 'bold 16px sans-serif';
+  ctx.font = 'bold 15px sans-serif';
   ctx.textAlign = 'left';
 
-  const startX1 = px + 45;
-  const startX2 = px + pw / 2 + 25;
+  const startX1 = px + 40;
+  const startX2 = px + pw / 2 + 20;
   let y1 = py + 115;
   let y2 = py + 115;
 
-  for (let i = 0; i < CLUES.length; i++) {
-    const clue = CLUES[i];
-    const found = foundIds.includes(clue.id);
-    const col = i < 6 ? 1 : 2;
+  for (let i = 0; i < 16; i++) {
+    const clue = CLUES[i] || { id: `clue_${i}`, label: `Petunjuk ${i + 1}` };
+    const found = foundIds.includes(clue.id) || (s.cluesFound && s.cluesFound.includes(i));
+    const col = i < 8 ? 1 : 2;
     const x = col === 1 ? startX1 : startX2;
     const y = col === 1 ? y1 : y2;
 
@@ -535,11 +545,11 @@ function drawJournalContent(ctx, s, px, py, pw, ph) {
       ctx.fillText(`✓  ${clue.label}`, x, y);
     } else {
       ctx.fillStyle = '#8d6e63';
-      ctx.fillText(`?  [ ??? ] (samar)`, x, y);
+      ctx.fillText(`?  [ ??????? ] (samar)`, x, y);
     }
 
-    if (col === 1) y1 += 32;
-    else y2 += 32;
+    if (col === 1) y1 += 28;
+    else y2 += 28;
   }
 
   const lines = s.journal || [];
@@ -547,6 +557,6 @@ function drawJournalContent(ctx, s, px, py, pw, ph) {
     const lastLine = lines[lines.length - 1];
     ctx.fillStyle = '#3e2723';
     ctx.font = 'italic 15px sans-serif';
-    ctx.fillText(`Latest Log: ${lastLine}`, px + 45, py + ph - 35);
+    ctx.fillText(`Latest Log: ${lastLine}`, px + 40, py + ph - 25);
   }
 }

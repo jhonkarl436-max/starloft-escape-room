@@ -2,31 +2,31 @@ export function uiButtons(s) {
   s = s || {};
   const clues = typeof s.cluesFound === 'number' ? s.cluesFound : (Array.isArray(s.cluesFound) ? s.cluesFound.length : (s.clueCount || 0));
   const buttons = [];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     buttons.push({
       action: `slot-${i}`,
-      x: 300 + i * 88,
+      x: 112 + i * 80,
       y: 632,
-      w: 76,
+      w: 72,
       h: 76,
       label: `Slot ${i + 1}`
     });
   }
   buttons.push({
     action: 'hint',
-    x: 1010,
+    x: 608,
     y: 632,
-    w: 118,
+    w: 110,
     h: 76,
     label: 'HINT'
   });
   buttons.push({
     action: 'journal',
-    x: 1134,
+    x: 726,
     y: 632,
     w: 136,
     h: 76,
-    label: `JOURNAL ${clues}/12`
+    label: `JOURNAL ${clues}/16`
   });
   return buttons;
 }
@@ -41,7 +41,9 @@ const ITEM_MAP = {
   candle: { id: 'candle', name: 'Wax Candle', icon: '🕯' },
   'wax-candle': { id: 'wax-candle', name: 'Wax Candle', icon: '🕯' },
   key: { id: 'key', name: 'Iron Key', icon: '🔑' },
-  'iron-key': { id: 'iron-key', name: 'Iron Key', icon: '🔑' }
+  'iron-key': { id: 'iron-key', name: 'Iron Key', icon: '🔑' },
+  prism: { id: 'prism', name: 'Star Prism', icon: '△' },
+  'star-prism': { id: 'star-prism', name: 'Star Prism', icon: '△' }
 };
 
 function getItemInfo(itemEntry) {
@@ -53,6 +55,9 @@ function getItemInfo(itemEntry) {
   const lower = String(id).toLowerCase();
   if (ITEM_MAP[lower]) {
     return ITEM_MAP[lower];
+  }
+  if (lower.includes('prism') || lower.includes('star-prism')) {
+    return { id: 'prism', name: 'Star Prism', icon: '△' };
   }
   if (lower.includes('candle') || lower.includes('wax')) {
     return { id: 'candle', name: 'Wax Candle', icon: '🕯' };
@@ -75,8 +80,9 @@ function getItemInfo(itemEntry) {
 export function drawUI(ctx, s, t) {
   s = s || {};
   const inventory = s.inventory || [];
-  const locks = s.locksDone || (s.hatchOpen ? 3 : 0);
+  const locks = typeof s.locksDone === 'number' ? s.locksDone : (s.locks || (s.hatchOpen ? 3 : 0));
   const clues = typeof s.cluesFound === 'number' ? s.cluesFound : (Array.isArray(s.cluesFound) ? s.cluesFound.length : (s.clueCount || 0));
+  const hotspots = typeof s.hotspots === 'number' ? s.hotspots : 14;
   
   const objectiveText = s.objectiveText || '';
   const message = s.message || '';
@@ -101,8 +107,8 @@ export function drawUI(ctx, s, t) {
   ctx.textBaseline = 'middle';
   ctx.fillText('STARLOFT', 20, 30);
 
-  // Depth strip large readable: "LOCKS n/3 - CLUES n/12 - HOTSPOTS 10" (HOTSPOTS always 10)
-  const depthText = `LOCKS ${locks}/3 - CLUES ${clues}/12 - HOTSPOTS 10`;
+  // Depth strip large readable: "LOCKS n/3 - CLUES n/16 - HOTSPOTS 14"
+  const depthText = `LOCKS ${locks}/3 - CLUES ${clues}/16 - HOTSPOTS ${hotspots}`;
   ctx.fillStyle = '#fef08a';
   ctx.font = 'bold 16px sans-serif';
   ctx.textAlign = 'center';
@@ -140,13 +146,13 @@ export function drawUI(ctx, s, t) {
   ctx.strokeStyle = '#3d3126';
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(96, 632);
-  ctx.lineTo(96, 712);
+  ctx.moveTo(104, 632);
+  ctx.lineTo(104, 712);
   ctx.stroke();
 
-  // 5 inventory slots
+  // 6 inventory slots and buttons
   const buttons = uiButtons(s);
-  const slotButtons = buttons.slice(0, 5);
+  const slotButtons = buttons.slice(0, 6);
 
   slotButtons.forEach((btn, i) => {
     const itemEntry = inventory[i];
@@ -167,7 +173,16 @@ export function drawUI(ctx, s, t) {
       ctx.lineWidth = isSelected ? 3 : 2;
       ctx.strokeRect(btn.x, btn.y, btn.w, btn.h);
 
-      ctx.fillStyle = '#fef08a';
+      // Check if Star Prism for glowing effect
+      const isPrism = item.id === 'prism' || item.id === 'star-prism' || item.name.toLowerCase().includes('prism');
+      if (isPrism) {
+        ctx.shadowColor = '#00ffff';
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = '#ffffff';
+      } else {
+        ctx.fillStyle = '#fef08a';
+      }
+
       ctx.font = '22px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -186,7 +201,7 @@ export function drawUI(ctx, s, t) {
         ctx.fillText(line1, btn.x + btn.w / 2, btn.y + 51);
       }
     } else {
-      // Empty slot with faint striped/dashed border (bergaris samar)
+      // Empty slot with faint dashed border
       ctx.strokeStyle = '#4a3c2c';
       ctx.lineWidth = 1;
       ctx.setLineDash([4, 4]);
@@ -212,8 +227,8 @@ export function drawUI(ctx, s, t) {
   });
 
   // HINT and JOURNAL buttons
-  const hintBtn = buttons[5];
-  const journalBtn = buttons[6];
+  const hintBtn = buttons.find(b => b.action === 'hint') || buttons[6];
+  const journalBtn = buttons.find(b => b.action === 'journal') || buttons[7];
 
   [hintBtn, journalBtn].forEach((btn, idx) => {
     const isHint = idx === 0;
@@ -230,14 +245,14 @@ export function drawUI(ctx, s, t) {
     ctx.textBaseline = 'middle';
     if (isHint) {
       ctx.fillText('?', btn.x + 18, btn.y + btn.h / 2);
-      ctx.font = 'bold 14px sans-serif';
+      ctx.font = 'bold 13px sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText(btn.label, btn.x + 36, btn.y + btn.h / 2);
+      ctx.fillText(btn.label, btn.x + 34, btn.y + btn.h / 2);
     } else {
       ctx.fillText('☰', btn.x + 16, btn.y + btn.h / 2);
-      ctx.font = 'bold 11px sans-serif';
+      ctx.font = 'bold 10px sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText(btn.label, btn.x + 32, btn.y + btn.h / 2);
+      ctx.fillText(btn.label, btn.x + 30, btn.y + btn.h / 2);
     }
     ctx.restore();
   });
@@ -256,14 +271,14 @@ export function drawUI(ctx, s, t) {
     }
     ctx.save();
     ctx.fillStyle = '#fef08a';
-    ctx.font = '13px sans-serif';
+    ctx.font = '12px sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'bottom';
-    ctx.fillText(`Selected: ${selectedName} — click target to use`, 300, 626);
+    ctx.fillText(`Selected: ${selectedName} — click target to use`, 875, 622);
     ctx.restore();
   }
 
-  // Narrow toast message box (does not cover lock label, high contrast)
+  // Narrow toast message box (does not cover inventory)
   if (message && s.view === 'room') {
     ctx.save();
     ctx.font = '16px sans-serif';
@@ -286,7 +301,7 @@ export function drawUI(ctx, s, t) {
     if (lines.length > 2) lines.length = 2;
 
     const boxHeight = lines.length * 20 + 12;
-    const boxY = 570 - boxHeight;
+    const boxY = 560 - boxHeight;
 
     ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
     ctx.strokeStyle = '#ffd700';
@@ -308,5 +323,5 @@ export function drawUI(ctx, s, t) {
     ctx.restore();
   }
 
-    ctx.restore();
+  ctx.restore();
 }

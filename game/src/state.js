@@ -18,7 +18,8 @@ export const ITEMS = {
   lens: { id: 'lens', name: 'Star Lens', icon: '◎' },
   map: { id: 'map', name: 'Star Map', icon: '✦' },
   candle: { id: 'candle', name: 'Wax Candle', icon: '🕯' },
-  key: { id: 'key', name: 'Iron Key', icon: '🗝' }
+  key: { id: 'key', name: 'Iron Key', icon: '🗝' },
+  prism: { id: 'prism', name: 'Star Prism', icon: '❖' }
 };
 
 export const CLUES = [
@@ -33,7 +34,11 @@ export const CLUES = [
   { id: 'clock', label: 'Midnight Clock' },
   { id: 'rug', label: 'Key under Rug' },
   { id: 'keypad', label: 'Keypad 4172' },
-  { id: 'hatch', label: 'Open Skylight' }
+  { id: 'hatch', label: 'Open Skylight' },
+  { id: 'mural', label: 'Dawn Mural' },
+  { id: 'astrolabe', label: 'Astrolabe Rings' },
+  { id: 'prism', label: 'Star Prism' },
+  { id: 'dawn', label: 'Dawn Glyph' }
 ];
 CLUES.chart = CLUES[0];
 CLUES.dial = CLUES[1];
@@ -47,6 +52,10 @@ CLUES.clock = CLUES[8];
 CLUES.rug = CLUES[9];
 CLUES.keypad = CLUES[10];
 CLUES.hatch = CLUES[11];
+CLUES.mural = CLUES[12];
+CLUES.astrolabe = CLUES[13];
+CLUES.prism = CLUES[14];
+CLUES.dawn = CLUES[15];
 
 export const HOTSPOTS = [
   { id: 'books', x: 36, y: 118, w: 180, h: 262, label: 'Books' },
@@ -58,7 +67,11 @@ export const HOTSPOTS = [
   { id: 'keypad', x: 1168, y: 336, w: 84, h: 168, label: 'Keypad' },
   { id: 'globe', x: 1010, y: 438, w: 140, h: 172, label: 'Globe' },
   { id: 'clock', x: 250, y: 104, w: 96, h: 150, label: 'Clock' },
-  { id: 'rug', x: 470, y: 612, w: 360, h: 26, label: 'Rug' }
+  { id: 'rug', x: 470, y: 612, w: 360, h: 26, label: 'Rug' },
+  { id: 'mural', x: 36, y: 500, w: 110, h: 110, label: 'Dawn Mural' },
+  { id: 'astrolabe', x: 160, y: 500, w: 120, h: 110, label: 'Astrolabe' },
+  { id: 'cabinet', x: 850, y: 340, w: 140, h: 260, label: 'Iron Cabinet' },
+  { id: 'orrery', x: 356, y: 250, w: 120, h: 150, label: 'Orrery' }
 ];
 
 function mulberry32(a) {
@@ -110,6 +123,8 @@ export function createState(shot = null, seed = 1) {
     mapTaken: false,
     candleTaken: false,
     keyTaken: false,
+    prismTaken: false,
+    cabinetOpen: false,
     inventory: [],
     selected: null,
     crankInstalled: false,
@@ -128,16 +143,18 @@ export function createState(shot = null, seed = 1) {
   };
 
   if (shot === 'room') {
-    s.inventory = ['crank', 'lens', 'map', 'candle', 'key'];
+    s.inventory = ['crank', 'lens', 'map', 'candle', 'key', 'prism'];
     s.crankTaken = true;
     s.lensTaken = true;
     s.mapTaken = true;
     s.candleTaken = true;
     s.keyTaken = true;
+    s.prismTaken = true;
+    s.cabinetOpen = true;
     s.drawerOpen = true;
     s.dialIndex = 1;
-    s.cluesFound = ['chart', 'dial', 'drawer', 'crank', 'lens', 'books', 'clock'];
-    s.message = 'Lock 1 open - fit the crank and lens to the telescope.';
+    s.cluesFound = ['chart', 'dial', 'drawer', 'crank', 'lens', 'books', 'clock', 'mural', 'astrolabe', 'prism'];
+    s.message = 'Lock 1 open - ready with the Star Prism.';
     s.time = 754;
     s.moves = 23;
   } else if (shot === 'dial') {
@@ -151,20 +168,22 @@ export function createState(shot = null, seed = 1) {
     s.moves = 14;
   } else if (shot === 'telescope') {
     s.view = 'telescope';
-    s.inventory = ['map', 'candle', 'key'];
+    s.inventory = ['map', 'candle', 'key', 'prism'];
     s.crankTaken = true;
     s.lensTaken = true;
     s.mapTaken = true;
     s.candleTaken = true;
     s.keyTaken = true;
+    s.prismTaken = true;
+    s.cabinetOpen = true;
     s.crankInstalled = true;
     s.lensInstalled = true;
     s.drawerOpen = true;
     s.dialIndex = 1;
     s.codeSeen = true;
-    s.cluesFound = ['chart', 'dial', 'drawer', 'crank', 'lens', 'books', 'clock', 'code', 'rug'];
+    s.cluesFound = ['chart', 'dial', 'drawer', 'crank', 'lens', 'books', 'clock', 'code', 'rug', 'mural', 'astrolabe', 'prism', 'dawn'];
     s.journal.push('Constellation clusters: 4 · 1 · 7 · 2');
-    s.message = 'Looking through the telescope into the star clusters.';
+    s.message = 'Looking through the telescope into the star clusters with Star Prism.';
     s.time = 1120;
     s.moves = 31;
   } else if (shot === 'escape') {
@@ -172,19 +191,21 @@ export function createState(shot = null, seed = 1) {
     s.escaped = true;
     s.hatchOpen = true;
     s.codeSeen = true;
-    s.inventory = ['map', 'candle', 'key'];
+    s.inventory = ['map', 'candle', 'key', 'prism'];
     s.crankTaken = true;
     s.lensTaken = true;
     s.mapTaken = true;
     s.candleTaken = true;
     s.keyTaken = true;
+    s.prismTaken = true;
+    s.cabinetOpen = true;
     s.crankInstalled = true;
     s.lensInstalled = true;
     s.drawerOpen = true;
     s.dialIndex = 1;
-    s.cluesFound = ['chart', 'dial', 'drawer', 'crank', 'lens', 'code', 'books', 'globe', 'clock', 'rug', 'keypad', 'hatch'];
+    s.cluesFound = ['chart', 'dial', 'drawer', 'crank', 'lens', 'code', 'books', 'globe', 'clock', 'rug', 'keypad', 'hatch', 'mural', 'astrolabe', 'prism', 'dawn'];
     s.journal.push('Constellation clusters: 4 · 1 · 7 · 2');
-    s.message = 'Successfully escaped through the observatory skylight! Clues 12/12.';
+    s.message = 'Successfully escaped through the observatory skylight! Clues 16/16.';
     s.time = 1438;
     s.moves = 42;
   }
@@ -196,7 +217,7 @@ export function objectiveOf(s) {
   if (!s.drawerOpen) return { index: 0, text: 'Lock 1 · Open the brass drawer' };
   if (!s.codeSeen) return { index: 1, text: 'Lock 2 · Aim the telescope' };
   if (!s.hatchOpen) return { index: 2, text: 'Lock 3 · Open the skylight hatch' };
-  if (!s.escaped) return { index: 3, text: 'Escape through the skylight!' };
+  if (!s.escaped) return { index: 3, text: 'Escape through the skylight with Star Prism!' };
   return { index: 4, text: 'Escaped!' };
 }
 
@@ -210,8 +231,8 @@ export function hintOf(s) {
     ],
     [
       'The telescope needs a brass crank to raise and a star lens to focus.',
-      'Search the room for missing optical parts and the drawer for tools.',
-      'Install both the Brass Crank and Star Lens onto the telescope, then look through it.'
+      'Search the room for missing optical parts and examine mural, astrolabe, and orrery.',
+      'Unlock the iron cabinet with the key to retrieve the Star Prism.'
     ],
     [
       'Through the telescope, the constellations spell out four numbers.',
@@ -219,9 +240,9 @@ export function hintOf(s) {
       'Enter the 4-digit code (4172) into the brass keypad by the hatch.'
     ],
     [
-      'The hatch is unlocked and ready.',
-      'Climb up through the open skylight into the night sky.',
-      'Click the hatch or use the escape action to finish.'
+      'The hatch is unlocked.',
+      'Ensure you have installed / prepared the Star Prism from the iron-locked cabinet.',
+      'Click the hatch to escape under the stars.'
     ],
     [
       'You have escaped the starloft!',
@@ -388,14 +409,21 @@ export function panelAction(s, action) {
 
   if (action === 'escape') {
     if (s.hatchOpen) {
-      s.escaped = true;
-      s.view = 'escape';
-      s.moves++;
-      addClue(s, 'hatch');
-      const msg = 'Successfully escaped through the observatory skylight!';
-      s.journal.push(msg);
-      s.message = msg;
-      return 'escape';
+      if (s.inventory.includes('prism') || s.prismTaken) {
+        s.escaped = true;
+        s.view = 'escape';
+        s.moves++;
+        addClue(s, 'hatch');
+        addClue(s, 'prism');
+        const msg = 'Successfully escaped through the observatory skylight with the Star Prism! Clues 16/16.';
+        s.journal.push(msg);
+        s.message = msg;
+        return 'escape';
+      } else {
+        s.message = 'Gagal kabur! Anda harus memasang Star Prism dari kabinet berkunci besi.';
+        s.shake = 1;
+        return 'error';
+      }
     } else {
       s.message = 'The hatch is locked securely.';
       return 'error';
@@ -497,8 +525,14 @@ export function clickHotspot(s, id) {
 
   if (id === 'hatch') {
     if (s.hatchOpen) {
-      addClue(s, 'hatch');
-      return panelAction(s, 'escape');
+      if (s.inventory.includes('prism') || s.prismTaken) {
+        addClue(s, 'hatch');
+        return panelAction(s, 'escape');
+      } else {
+        s.message = 'Gagal kabur! Anda harus memasang Star Prism dari kabinet berkunci besi.';
+        s.shake = 1;
+        return 'error';
+      }
     } else {
       s.view = 'keypad';
       s.message = 'The skylight hatch is locked. Enter the 4-digit code.';
@@ -558,6 +592,61 @@ export function clickHotspot(s, id) {
     s.message = 'A worn Persian rug resting on creaking wooden floorboards.';
     if (!s.journal.includes('Inspected floor rug.')) {
       s.journal.push('Inspected floor rug.');
+    }
+    return 'click';
+  }
+
+  if (id === 'mural') {
+    if (!s.examined.includes('mural')) s.examined.push('mural');
+    addClue(s, 'mural');
+    const msg = 'Examined the Dawn Mural.';
+    if (!s.journal.includes(msg)) s.journal.push(msg);
+    s.message = 'Examined the Dawn Mural depicting ancient stellar alignment.';
+    return 'click';
+  }
+
+  if (id === 'astrolabe') {
+    if (!s.examined.includes('astrolabe')) s.examined.push('astrolabe');
+    addClue(s, 'astrolabe');
+    const msg = 'Inspected the Astrolabe Rings.';
+    if (!s.journal.includes(msg)) s.journal.push(msg);
+    s.message = 'Inspected the Astrolabe Rings. Celestial circles align with dawn.';
+    return 'click';
+  }
+
+  if (id === 'cabinet') {
+    if (!s.examined.includes('cabinet')) s.examined.push('cabinet');
+    if (s.inventory.includes('key') || s.keyTaken) {
+      s.cabinetOpen = true;
+      addClue(s, 'prism');
+      if (!s.prismTaken) {
+        s.prismTaken = true;
+        if (!s.inventory.includes('prism')) s.inventory.push('prism');
+        const msg = 'Unlocked the iron-locked cabinet and retrieved the Star Prism!';
+        s.journal.push(msg);
+        s.message = msg;
+        return 'pickup';
+      }
+      s.message = 'The iron-locked cabinet is open. Star Prism taken.';
+      return 'click';
+    } else {
+      s.message = 'Kabinet terkunci besi. Anda memerlukan kunci untuk membukanya.';
+      s.shake = 1;
+      return 'error';
+    }
+  }
+
+  if (id === 'orrery') {
+    if (!s.examined.includes('orrery')) s.examined.push('orrery');
+    if (s.inventory.includes('candle') || s.candleTaken) {
+      addClue(s, 'dawn');
+      const msg = 'Illuminated the orrery with the candle, revealing the Dawn Glyph.';
+      if (!s.journal.includes(msg)) s.journal.push(msg);
+      s.message = 'The candle illuminates the orrery, revealing the Dawn Glyph.';
+    } else {
+      s.message = 'Ruangan terlalu gelap. Anda harus mencari cahaya terlebih dahulu.';
+      s.shake = 1;
+      return 'error';
     }
     return 'click';
   }

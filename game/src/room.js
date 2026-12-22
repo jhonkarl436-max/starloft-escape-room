@@ -12,11 +12,11 @@ export function drawRoom(ctx, s, t) {
     ctx.translate(offsetX, offsetY);
   }
 
-  // Background gradient: brighter warm wall gradient vs deep blue night
+  // Background gradient: brighter warm wall gradient
   const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-  bgGrad.addColorStop(0, '#2d2016');
-  bgGrad.addColorStop(0.5, '#423122');
-  bgGrad.addColorStop(1, '#231811');
+  bgGrad.addColorStop(0, '#362619');
+  bgGrad.addColorStop(0.5, '#4a3628');
+  bgGrad.addColorStop(1, '#2b1f17');
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, W, H);
 
@@ -81,19 +81,23 @@ export function drawRoom(ctx, s, t) {
     ctx.restore();
   }
 
+  // State checks for inventory items
+  const hasPrism = s.prism || s.hasPrism || s.prismCollected || s.prismOwned || (s.inventory && s.inventory.includes('prism')) || s.hasItem?.('prism');
+  const isCabinetOpen = s.cabinetOpen || s.cabinetUnlocked || s.prismCollected;
+
   // 1. Walls & Floor & Roof beams
-  wood(0, 56, W, 504, '#36281c', '#201610'); // brighter warm wooden walls
-  wood(0, 560, W, 64, '#483525', '#2c1e14'); // floor planks
+  wood(0, 56, W, 504, '#3d2e20', '#251a12'); // brighter warm wooden walls
+  wood(0, 560, W, 64, '#523c2a', '#302217'); // floor planks
 
   // Sloped attic roof beams (angles)
-  ctx.fillStyle = '#261c14';
+  ctx.fillStyle = '#2c1e14';
   ctx.beginPath();
   ctx.moveTo(0, 56); ctx.lineTo(400, 56); ctx.lineTo(0, 300); ctx.fill();
   ctx.beginPath();
   ctx.moveTo(W, 56); ctx.lineTo(W - 400, 56); ctx.lineTo(W, 300); ctx.fill();
 
   // Wooden cross beams
-  ctx.strokeStyle = '#1b120d';
+  ctx.strokeStyle = '#20150f';
   ctx.lineWidth = 16;
   ctx.beginPath();
   ctx.moveTo(0, 180); ctx.lineTo(W, 180);
@@ -101,9 +105,32 @@ export function drawRoom(ctx, s, t) {
   ctx.moveTo(1080, 56); ctx.lineTo(1080, 560);
   ctx.stroke();
 
+  // Golden dawn light beam from skylight across room
+  const dawnGrad = ctx.createLinearGradient(1002, 202, 300, 500);
+  dawnGrad.addColorStop(0, 'rgba(253, 224, 71, 0.35)');
+  dawnGrad.addColorStop(0.5, 'rgba(251, 191, 36, 0.15)');
+  dawnGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+  ctx.fillStyle = dawnGrad;
+  ctx.beginPath();
+  ctx.moveTo(950, 202); ctx.lineTo(1050, 202); ctx.lineTo(200, 560); ctx.lineTo(50, 560);
+  ctx.fill();
+
+  // If prism is owned, add extra bright prismatic rainbow/golden glow beam
+  if (hasPrism) {
+    glow('#38bdf8', 25, () => {
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(1120, 240);
+      ctx.lineTo(640, 380);
+      ctx.lineTo(200, 560);
+      ctx.stroke();
+    });
+  }
+
   // String of warm bulbs across top beam (y=180)
   for (let bx = 80; bx < W; bx += 180) {
-    ctx.fillStyle = '#1b120d';
+    ctx.fillStyle = '#20150f';
     ctx.fillRect(bx - 4, 172, 8, 14);
     glow('#fde047', 14, () => {
       ctx.fillStyle = '#fef08a';
@@ -111,8 +138,63 @@ export function drawRoom(ctx, s, t) {
     });
   }
 
+  // OBJECT 1: MURAL FAJAR DI DINDING KIRI ATAS (DAWN MURAL)
+  ctx.save();
+  const dawnMuralGrad = ctx.createLinearGradient(45, 65, 195, 135);
+  dawnMuralGrad.addColorStop(0, '#f59e0b');
+  dawnMuralGrad.addColorStop(0.5, '#db2777');
+  dawnMuralGrad.addColorStop(1, '#1e1b4b');
+  ctx.fillStyle = dawnMuralGrad;
+  ctx.fillRect(45, 65, 150, 70);
+  ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 4; ctx.strokeRect(45, 65, 150, 70);
+  // Constellation lines & stars on dawn mural
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)'; ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(60, 90); ctx.lineTo(90, 80); ctx.lineTo(120, 105); ctx.lineTo(150, 85); ctx.lineTo(180, 110);
+  ctx.stroke();
+  [[60, 90], [90, 80], [120, 105], [150, 85], [180, 110]].forEach(([mx, my]) => {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(mx, my, 3, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.fillStyle = '#fef08a';
+  ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('DAWN MURAL', 120, 122);
+  ctx.restore();
+
+  // OBJECT 4: ORRERY GANTUNG DARI LANGIT-LANGIT TENGAH (ORRERY)
+  ctx.save();
+  ctx.strokeStyle = '#5c4033'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(640, 56); ctx.lineTo(640, 135); ctx.stroke();
+  // Orrery brass rings & central sun/planets
+  ctx.translate(640, 155);
+  ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 48, 18, t * 0.5, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, 72, 26, -t * 0.3, 0, Math.PI * 2);
+  ctx.stroke();
+  // Central sun
+  glow('#f59e0b', 12, () => {
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
+  });
+  // Orbiting planets
+  const px1 = Math.cos(t * 1.2) * 48;
+  const py1 = Math.sin(t * 1.2) * 18;
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath(); ctx.arc(px1, py1, 5, 0, Math.PI * 2); ctx.fill();
+
+  const px2 = Math.cos(-t * 0.8) * 72;
+  const py2 = Math.sin(-t * 0.8) * 26;
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath(); ctx.arc(px2, py2, 6, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#fef08a';
+  ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('ORRERY', 0, 36);
+  ctx.restore();
+
   // Hanging star ornaments from beams
-  [220, 680, 980].forEach((hx, i) => {
+  [260, 840].forEach((hx, i) => {
     ctx.strokeStyle = '#9c7d58';
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(hx, 180); ctx.lineTo(hx, 250 + (i % 2) * 30); ctx.stroke();
@@ -124,17 +206,17 @@ export function drawRoom(ctx, s, t) {
 
   // Framed constellation posters on walls
   ctx.fillStyle = '#2d2218';
-  ctx.fillRect(136, 105, 82, 110);
-  ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 3.5; ctx.strokeRect(136, 105, 82, 110);
+  ctx.fillRect(235, 105, 82, 110);
+  ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 3.5; ctx.strokeRect(235, 105, 82, 110);
   ctx.fillStyle = '#fef08a'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('CYGNUS', 177, 160);
+  ctx.fillText('CYGNUS', 276, 160);
 
   ctx.fillStyle = '#2d2218';
-  ctx.fillRect(905, 305, 92, 126);
-  ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 3.5; ctx.strokeRect(905, 305, 92, 126);
-  ctx.fillText('LYRA', 951, 368);
+  ctx.fillRect(820, 305, 92, 126);
+  ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 3.5; ctx.strokeRect(820, 305, 92, 126);
+  ctx.fillText('LYRA', 866, 368);
 
-  // CENTER WALL POSTER (MANDATORY: STARLOFT, 3 LOCKS - 12 CLUES, 10 HOTSPOTS, COMET GLYPH)
+  // CENTER WALL POSTER: 3 LOCKS - 16 CLUES AND 14 HOTSPOTS
   ctx.fillStyle = '#fef9e7';
   ctx.fillRect(455, 95, 150, 165);
   ctx.strokeStyle = '#5c4033'; ctx.lineWidth = 5; ctx.strokeRect(455, 95, 150, 165);
@@ -144,10 +226,10 @@ export function drawRoom(ctx, s, t) {
   ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
   ctx.fillText('STARLOFT', 530, 125);
 
-  ctx.font = 'bold 12px sans-serif';
+  ctx.font = 'bold 11px sans-serif';
   ctx.fillStyle = '#b45309';
-  ctx.fillText('3 LOCKS - 12 CLUES', 530, 148);
-  ctx.fillText('10 HOTSPOTS', 530, 168);
+  ctx.fillText('3 LOCKS - 16 CLUES', 530, 148);
+  ctx.fillText('14 HOTSPOTS', 530, 168);
 
   // Comet glyph and label
   ctx.font = '36px sans-serif';
@@ -178,26 +260,44 @@ export function drawRoom(ctx, s, t) {
   ctx.beginPath(); ctx.arc(126, 96, 24, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.5; ctx.stroke();
 
-  // Shelf with jars/candles on right wall (x: 905, y: 440, w: 170, h: 40)
-  wood(905, 440, 170, 38, '#332318', '#1a100a');
-  ctx.strokeStyle = '#523825'; ctx.lineWidth = 3; ctx.strokeRect(905, 440, 170, 38);
-  // Glass jars & candle
-  [925, 965, 1005, 1040].forEach((jx, i) => {
+  // Shelf with jars/candles on right wall (x: 925, y: 440, w: 150, h: 38)
+  wood(925, 440, 150, 38, '#332318', '#1a100a');
+  ctx.strokeStyle = '#523825'; ctx.lineWidth = 3; ctx.strokeRect(925, 440, 150, 38);
+  [945, 985, 1025, 1055].forEach((jx, i) => {
     ctx.fillStyle = 'rgba(200, 230, 255, 0.5)';
-    ctx.fillRect(jx, 412, 24, 28);
-    ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 1.5; ctx.strokeRect(jx, 412, 24, 28);
+    ctx.fillRect(jx, 412, 22, 28);
+    ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 1.5; ctx.strokeRect(jx, 412, 22, 28);
     ctx.fillStyle = i === 0 ? '#10b981' : i === 1 ? '#f59e0b' : i === 2 ? '#ef4444' : '#a855f7';
-    ctx.fillRect(jx + 4, 418, 16, 18);
+    ctx.fillRect(jx + 3, 418, 16, 18);
   });
 
-  // Wall clock (250,104,96,150) - clearer, thicker
+  // OBJECT 2: ASTROLABE CINCIN KUNINGAN DI MEJA KANAN BAWAH (ASTROLABE)
+  ctx.save();
+  ctx.translate(990, 410);
+  ctx.fillStyle = '#3a2b1f';
+  ctx.fillRect(-40, 10, 80, 22);
+  ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 2; ctx.strokeRect(-40, 10, 80, 22);
+  // Brass Astrolabe rings
+  ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, 24, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, 24, 10, t, 0, Math.PI * 2);
+  ctx.stroke();
+  glow('#fde047', 10, () => {
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
+  });
+  drawHighContrastPill('ASTROLABE', 0, 48);
+  ctx.restore();
+
+  // Wall clock (330,104,96,150) - adjusted position so it doesn't overlap mural
   ctx.fillStyle = '#221912';
-  ctx.beginPath(); ctx.arc(298, 179, 48, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(378, 179, 48, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 6; ctx.stroke();
   ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5;
   ctx.beginPath();
-  ctx.moveTo(298, 179); ctx.lineTo(298, 142);
-  ctx.moveTo(298, 179); ctx.lineTo(326, 185);
+  ctx.moveTo(378, 179); ctx.lineTo(378, 142);
+  ctx.moveTo(378, 179); ctx.lineTo(406, 185);
   ctx.stroke();
 
   // Rug center floor with pattern
@@ -206,7 +306,6 @@ export function drawRoom(ctx, s, t) {
   ctx.ellipse(640, 560, 230, 54, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4; ctx.stroke();
-  // Pattern on rug
   ctx.strokeStyle = '#5c2219'; ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.ellipse(640, 560, 170, 38, 0, 0, Math.PI * 2);
@@ -417,24 +516,70 @@ export function drawRoom(ctx, s, t) {
     ctx.fill();
   }
 
-  // Globe (1010,438,140,172) - clearer, thicker stand & meridians
+  // OBJECT 3: KABINET BESI BERKUNCI DI DINDING KANAN BERLABEL CABINET DENGAN GEMBOK TERLIHAT, TERBUKA DAN PRISM BERSINAR BILA PRISM SUDAH DI INVENTORY
+  ctx.save();
+  const cabX = 1095, cabY = 195, cabW = 85, cabH = 150;
+  // Iron cabinet body
+  ctx.fillStyle = '#222831';
+  ctx.fillRect(cabX, cabY, cabW, cabH);
+  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3.5; ctx.strokeRect(cabX, cabY, cabW, cabH);
+
+  if (isCabinetOpen || hasPrism) {
+    // Open cabinet door showing interior and prism glowing
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(cabX + 6, cabY + 6, cabW - 12, cabH - 12);
+    if (!hasPrism) {
+      // Prism inside shining
+      glow('#38bdf8', 20, () => {
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(cabX + cabW / 2, cabY + 50);
+        ctx.lineTo(cabX + cabW / 2 - 18, cabY + 95);
+        ctx.lineTo(cabX + cabW / 2 + 18, cabY + 95);
+        ctx.closePath();
+        ctx.fill();
+      });
+    } else {
+      ctx.fillStyle = '#1e293b';
+      ctx.font = '11px sans-serif'; ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'center';
+      ctx.fillText('(EMPTY)', cabX + cabW / 2, cabY + cabH / 2);
+    }
+  } else {
+    // Locked cabinet with visible padlock
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cabX + cabW / 2, cabY); ctx.lineTo(cabX + cabW / 2, cabY + cabH);
+    ctx.stroke();
+
+    // Padlock
+    ctx.fillStyle = '#d4af37';
+    ctx.beginPath(); ctx.arc(cabX + cabW / 2, cabY + cabH / 2, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cabX + cabW / 2, cabY + cabH / 2 - 8, 8, Math.PI, 0); ctx.stroke();
+  }
+
+  drawHighContrastPill('CABINET', cabX + cabW / 2, cabY + cabH + 16);
+  ctx.restore();
+
+  // Globe (1120,438,130,172)
   ctx.fillStyle = '#3a2e25';
-  ctx.beginPath(); ctx.moveTo(1055, 604); ctx.lineTo(1105, 604); ctx.lineTo(1095, 536); ctx.lineTo(1065, 536); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(1155, 604); ctx.lineTo(1205, 604); ctx.lineTo(1195, 536); ctx.lineTo(1165, 536); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 3; ctx.stroke();
   ctx.fillStyle = '#2e221b';
-  ctx.fillRect(1064, 528, 32, 16);
+  ctx.fillRect(1164, 528, 32, 16);
   ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 3.5;
-  ctx.strokeRect(1064, 528, 32, 16);
+  ctx.strokeRect(1164, 528, 32, 16);
   ctx.fillStyle = '#1e3a8a';
-  ctx.beginPath(); ctx.arc(1080, 466, 52, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(1180, 466, 52, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 5; ctx.stroke();
   ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.ellipse(1080, 466, 26, 52, 0, 0, Math.PI * 2);
-  ctx.ellipse(1080, 466, 52, 26, 0, 0, Math.PI * 2);
+  ctx.ellipse(1180, 466, 26, 52, 0, 0, Math.PI * 2);
+  ctx.ellipse(1180, 466, 52, 26, 0, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Skylight hatch top-right (852,76,300,252)
+  // Skylight hatch top-right (912,76,240,252)
   const skylightX = 1002, skylightY = 202, skylightR = 126;
   ctx.save();
   ctx.beginPath();
@@ -558,20 +703,20 @@ export function drawRoom(ctx, s, t) {
     ctx.beginPath(); ctx.moveTo(rx1, ly); ctx.lineTo(rx2, ly + 5); ctx.stroke();
   }
 
-  // Keypad panel right wall (1168,336,84,168) - clearer, thicker
-  wood(1168, 336, 84, 168, '#1e293b', '#0f172a');
-  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4; ctx.strokeRect(1168, 336, 84, 168);
+  // Keypad panel right wall (1168,336,84,168) - adjusted to not overlap cabinet
+  wood(1168, 356, 84, 168, '#1e293b', '#0f172a');
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4; ctx.strokeRect(1168, 356, 84, 168);
   ctx.fillStyle = '#022c22';
-  ctx.fillRect(1176, 344, 68, 36);
-  ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2; ctx.strokeRect(1176, 344, 68, 36);
+  ctx.fillRect(1176, 364, 68, 36);
+  ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2; ctx.strokeRect(1176, 364, 68, 36);
   ctx.font = '16px monospace';
   ctx.fillStyle = '#34d399';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('----', 1210, 362);
+  ctx.fillText('----', 1210, 382);
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 3; c++) {
       const bx = 1182 + c * 21;
-      const by = 390 + r * 21;
+      const by = 410 + r * 21;
       ctx.fillStyle = '#334155';
       ctx.fillRect(bx, by, 18, 18);
       ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
@@ -590,7 +735,7 @@ export function drawRoom(ctx, s, t) {
   // Mandatory high contrast pills for lockers/hotspots
   drawHighContrastPill('LOCK 1', 495, 606);
   drawHighContrastPill('LOCK 2', 710, 606);
-  drawHighContrastPill('LOCK 3 KEYPAD', 1210, 514);
+  drawHighContrastPill('LOCK 3 KEYPAD', 1210, 534);
   drawHighContrastPill('SKYLIGHT', skylightX, skylightY + skylightR + 14);
 
   ctx.restore();
