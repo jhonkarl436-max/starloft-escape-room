@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>STARLOFT</title>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+    background: #080c14;
+    color: #c0d0e0;
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+  #game-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  canvas {
+    background: #04060a;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+    border: 2px solid #203050;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  #status {
+    margin-top: 10px;
+    font-size: 14px;
+    letter-spacing: 0.5px;
+    color: #8faac8;
+    height: 20px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div id="game-container">
+  <canvas id="game" width="1280" height="720" aria-label="Starloft Escape Observatory Attic Game Canvas"></canvas>
+  <p id="status" aria-live="polite">Locked in the starloft. The skylight hatch is your way out.</p>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
